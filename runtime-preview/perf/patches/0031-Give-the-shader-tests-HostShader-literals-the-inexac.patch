@@ -1,0 +1,176 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: MiniBandit <194791386+MiniBandit@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 13:04:52 +0000
+Subject: [PATCH 31/32] Give the shader tests' HostShader literals the
+ inexact_halves field
+
+0025 added HostShader::inexact_halves and set it in the tests it touched,
+but fifteen literals in eight other test files still lacked it, so the
+victory-shader tests no longer compiled. They now set it to None, as the
+updated tests do.
+---
+ crates/victory-shader/src/emit/crosslane_tests.rs  | 1 +
+ crates/victory-shader/src/emit/exchange_tests.rs   | 1 +
+ crates/victory-shader/src/emit/lds_order_tests.rs  | 1 +
+ crates/victory-shader/src/emit/memory_tests.rs     | 8 ++++++++
+ crates/victory-shader/src/emit/mesh_probe_tests.rs | 1 +
+ crates/victory-shader/src/emit/mod.rs              | 1 +
+ crates/victory-shader/src/emit/uav_size_tests.rs   | 1 +
+ crates/victory-shader/src/emit/walk_tests.rs       | 1 +
+ 8 files changed, 15 insertions(+)
+
+diff --git a/crates/victory-shader/src/emit/crosslane_tests.rs b/crates/victory-shader/src/emit/crosslane_tests.rs
+index a612650..8ce2670 100644
+--- a/crates/victory-shader/src/emit/crosslane_tests.rs
++++ b/crates/victory-shader/src/emit/crosslane_tests.rs
+@@ -438,6 +438,7 @@ fn build_wave32_cs(pattern: MaskPattern, div: Divergence, op_words: &[u32]) -> H
+         heap: lowered.heap,
+         heap_writes: lowered.heap_writes,
+         view_marks: lowered.view_marks,
++        inexact_halves: None,
+     };
+ 
+     if let Ok(mut v) = validator::Validator::load(validator::Validator::default_path().as_deref()) {
+diff --git a/crates/victory-shader/src/emit/exchange_tests.rs b/crates/victory-shader/src/emit/exchange_tests.rs
+index 1241655..04dc85d 100644
+--- a/crates/victory-shader/src/emit/exchange_tests.rs
++++ b/crates/victory-shader/src/emit/exchange_tests.rs
+@@ -657,6 +657,7 @@ mod gpu {
+             heap: l.heap,
+             heap_writes: l.heap_writes,
+             view_marks: l.view_marks,
++            inexact_halves: None,
+         };
+         let views = [
+             View::Texture(1, 1, &[[0.0; 4]]),
+diff --git a/crates/victory-shader/src/emit/lds_order_tests.rs b/crates/victory-shader/src/emit/lds_order_tests.rs
+index 69e0b1f..38ef04e 100644
+--- a/crates/victory-shader/src/emit/lds_order_tests.rs
++++ b/crates/victory-shader/src/emit/lds_order_tests.rs
+@@ -670,6 +670,7 @@ mod gpu {
+             heap: l.heap,
+             heap_writes: l.heap_writes,
+             view_marks: l.view_marks,
++            inexact_halves: None,
+         };
+         let views = [
+             View::Texture(1, 1, &[[0.0; 4]]),
+diff --git a/crates/victory-shader/src/emit/memory_tests.rs b/crates/victory-shader/src/emit/memory_tests.rs
+index 28d9d3a..4ffc941 100644
+--- a/crates/victory-shader/src/emit/memory_tests.rs
++++ b/crates/victory-shader/src/emit/memory_tests.rs
+@@ -165,6 +165,7 @@ fn typed_store_program(soffset: u8) -> Result<HostShader, crate::ShaderError> {
+         heap: lowered.heap,
+         heap_writes: lowered.heap_writes,
+         view_marks: lowered.view_marks,
++        inexact_halves: None,
+     };
+     if let Ok(mut v) = validator::Validator::load(validator::Validator::default_path().as_deref()) {
+         v.validate(&mut shader.dxil.clone())
+@@ -331,6 +332,7 @@ fn program() -> HostShader {
+         heap: l.heap,
+         heap_writes: l.heap_writes,
+         view_marks: l.view_marks,
++        inexact_halves: None,
+     };
+     if let Ok(mut v) = validator::Validator::load(validator::Validator::default_path().as_deref()) {
+         v.validate(&mut shader.dxil.clone()).expect("DXIL validation failed");
+@@ -585,6 +587,7 @@ fn root_views_read_their_copy_and_zeros_past_it() {
+         heap: l.heap,
+         heap_writes: l.heap_writes,
+         view_marks: l.view_marks,
++        inexact_halves: None,
+     };
+     if let Ok(mut v) = validator::Validator::load(validator::Validator::default_path().as_deref()) {
+         v.validate(&mut shader.dxil.clone()).expect("DXIL validation failed");
+@@ -730,6 +733,7 @@ fn writes_through_views_mark_their_pages() {
+         heap: l.heap,
+         heap_writes: l.heap_writes,
+         view_marks: l.view_marks,
++        inexact_halves: None,
+     };
+     if let Ok(mut v) = validator::Validator::load(validator::Validator::default_path().as_deref()) {
+         v.validate(&mut shader.dxil.clone()).expect("DXIL validation failed");
+@@ -991,6 +995,7 @@ fn heap_direct_texture_reads_mark_their_heap_index() {
+         heap: l.heap,
+         heap_writes: l.heap_writes,
+         view_marks: l.view_marks,
++        inexact_halves: None,
+     };
+     if let Ok(mut v) = validator::Validator::load(validator::Validator::default_path().as_deref()) {
+         v.validate(&mut shader.dxil.clone()).expect("DXIL validation failed");
+@@ -1107,6 +1112,7 @@ fn straddling_writes_across_256mib_and_4gib_boundaries_mark_exact_pages() {
+         heap: l.heap,
+         heap_writes: l.heap_writes,
+         view_marks: l.view_marks,
++        inexact_halves: None,
+     };
+     if let Ok(mut v) = validator::Validator::load(validator::Validator::default_path().as_deref()) {
+         v.validate(&mut shader.dxil.clone())
+@@ -1310,6 +1316,7 @@ fn early_depth_stencil_skips_occluded_read_mark_pixel_shaders() {
+         heap: vs_lowered.heap,
+         heap_writes: vs_lowered.heap_writes,
+         view_marks: vs_lowered.view_marks,
++        inexact_halves: None,
+     };
+ 
+     let ps_words: [u32; 12] = [
+@@ -1389,6 +1396,7 @@ fn early_depth_stencil_skips_occluded_read_mark_pixel_shaders() {
+         heap: ps_lowered.heap,
+         heap_writes: ps_lowered.heap_writes,
+         view_marks: ps_lowered.view_marks,
++        inexact_halves: None,
+     };
+ 
+     if let Ok(mut v) = validator::Validator::load(validator::Validator::default_path().as_deref()) {
+diff --git a/crates/victory-shader/src/emit/mesh_probe_tests.rs b/crates/victory-shader/src/emit/mesh_probe_tests.rs
+index e6fa765..a561cba 100644
+--- a/crates/victory-shader/src/emit/mesh_probe_tests.rs
++++ b/crates/victory-shader/src/emit/mesh_probe_tests.rs
+@@ -457,6 +457,7 @@ mod gpu {
+             heap: false,
+             heap_writes: false,
+             view_marks: false,
++            inexact_halves: None,
+         };
+         let ps = pixel_shader(p, n);
+         let root = host.root_signature_for(&[(&ms, D3D12_SHADER_VISIBILITY_MESH)])?;
+diff --git a/crates/victory-shader/src/emit/mod.rs b/crates/victory-shader/src/emit/mod.rs
+index 3476d65..4c56aac 100644
+--- a/crates/victory-shader/src/emit/mod.rs
++++ b/crates/victory-shader/src/emit/mod.rs
+@@ -1789,6 +1789,7 @@ mod tests {
+             heap: false,
+             heap_writes: false,
+             view_marks: false,
++            inexact_halves: None,
+         };
+         let file = |var: &str, stage| {
+             std::env::var(var).ok().map(|p| super::HostShader {
+diff --git a/crates/victory-shader/src/emit/uav_size_tests.rs b/crates/victory-shader/src/emit/uav_size_tests.rs
+index 12a146d..dda6a46 100644
+--- a/crates/victory-shader/src/emit/uav_size_tests.rs
++++ b/crates/victory-shader/src/emit/uav_size_tests.rs
+@@ -209,6 +209,7 @@ mod gpu {
+             heap: l.heap,
+             heap_writes: l.heap_writes,
+             view_marks: l.view_marks,
++            inexact_halves: None,
+         };
+         let Ok((root, pso)) = host.compute_pipeline(&shader) else {
+             panic!("{label}: no pipeline");
+diff --git a/crates/victory-shader/src/emit/walk_tests.rs b/crates/victory-shader/src/emit/walk_tests.rs
+index bc3d7bb..1c9dce7 100644
+--- a/crates/victory-shader/src/emit/walk_tests.rs
++++ b/crates/victory-shader/src/emit/walk_tests.rs
+@@ -844,6 +844,7 @@ mod gpu {
+             heap: l.heap,
+             heap_writes: l.heap_writes,
+             view_marks: l.view_marks,
++            inexact_halves: None,
+         };
+         let views = [
+             View::Texture(1, 1, &[[0.0; 4]]),
+-- 
+2.54.0 (Apple Git-157)
+

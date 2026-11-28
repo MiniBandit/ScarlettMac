@@ -1,0 +1,78 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: MiniBandit <194791386+MiniBandit@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 13:04:52 +0000
+Subject: [PATCH 32/32] Model the fused legacy multiply-add in the hardware
+ semantics test
+
+0001-perf-main.patch translates v_mad_legacy_f32 and v_mac_legacy_f32 as
+RDNA 2 runs them: one fused multiply-add (v_fma_legacy_f32 and
+v_fmac_legacy_f32) with flushed sources and the legacy zero-factor rule.
+The hardware semantics test still modelled them as a rounded product
+followed by an add, so arithmetic_matches_the_hardware failed under Wine
+and D3DMetal on 26 inputs: a -0 instead of +0 when a product underflows,
+and the exact residual instead of 0 when a product rounds to 1.0.
+
+RDNA 2 decodes VOP3 0x140 and VOP2 0x06 as v_fma_legacy_f32 and
+v_fmac_legacy_f32 (LLVM's AMDGPU backend for gfx10.3: "Same opcode as
+v_mad_legacy_f32"), so the model now fuses as well.
+---
+ .../src/emit/semantics_tests.rs               | 25 +++++++++++++------
+ 1 file changed, 18 insertions(+), 7 deletions(-)
+
+diff --git a/crates/victory-shader/src/emit/semantics_tests.rs b/crates/victory-shader/src/emit/semantics_tests.rs
+index b4e31b6..2e49f46 100644
+--- a/crates/victory-shader/src/emit/semantics_tests.rs
++++ b/crates/victory-shader/src/emit/semantics_tests.rs
+@@ -892,8 +892,19 @@ fn mad(a: u32, b: u32, c: u32) -> u32 {
+     add(mul(a, b), c)
+ }
+ 
+-fn mad_legacy(a: u32, b: u32, c: u32) -> u32 {
+-    add(mul_legacy(a, b), c)
++/// `v_fma_legacy_f32`: RDNA 2 decodes the opcodes that were
++/// `v_mad_legacy_f32` (VOP3 0x140) and `v_mac_legacy_f32` (VOP2 0x06) as
++/// the fused `v_fma_legacy_f32` and `v_fmac_legacy_f32` (LLVM's AMDGPU
++/// backend, gfx10.3: "Same opcode as v_mad_legacy_f32"). One rounding,
++/// flushed sources, and DX9's zero factor: a zero (or flushed) factor
++/// makes the product +0 against anything, so the result is +0 + c.
++fn fma_legacy(a: u32, b: u32, c: u32) -> u32 {
++    let (a, b) = (ftz(a), ftz(b));
++    if a & 0x7FFF_FFFF == 0 || b & 0x7FFF_FFFF == 0 {
++        add(0, c)
++    } else {
++        fma(a, b, c)
++    }
+ }
+ 
+ /// Minimum or maximum: one NaN operand gives the other, two give the
+@@ -1193,13 +1204,13 @@ fn arithmetic_probes() -> Vec<Probe> {
+         probe([vop2(0x05, 5, v(1), 2)], ab, F32, |i| {
+             vec![add(i[1], i[0] ^ 0x8000_0000)]
+         }),
+-        // v_fmac_f32, v_mac_f32 and v_mac_legacy_f32 accumulate into v5 = c.
++        // v_fmac_f32, v_mac_f32 and v_fmac_legacy_f32 accumulate into v5 = c.
+         accumulate(0x2B, fma, mad),
+         accumulate(0x1F, mad, mad),
+-        accumulate(0x06, mad_legacy, mad_legacy),
++        accumulate(0x06, fma_legacy, fma_legacy),
+         vop3_f3(0x14B, NONE, fma, mad, abc.clone(), fused),
+         vop3_f3(0x141, NONE, mad, mad, abc.clone(), fused),
+-        vop3_f3(0x140, NONE, mad_legacy, mad_legacy, abc, fused),
++        vop3_f3(0x140, NONE, fma_legacy, fma_legacy, abc, fused),
+     ];
+     let small = pairs(F32_EDGES, &F32_EDGES[..16]);
+     let abc_small = triples(&F32_EDGES[..16], &F32_EDGES[..16], F32_THIRD);
+@@ -1257,8 +1268,8 @@ fn arithmetic_probes() -> Vec<Probe> {
+         p.push(vop3_f3(
+             0x140,
+             m,
+-            mad_legacy,
+-            mad_legacy,
++            fma_legacy,
++            fma_legacy,
+             abc_small.clone(),
+             tolerant(1, m),
+         ));
+-- 
+2.54.0 (Apple Git-157)
+

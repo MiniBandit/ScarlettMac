@@ -28,3 +28,5 @@
 0028-gpu-the-builder-s-exchange-rests-on-the-wave-path-as.patch
 0029-Launcher-run-the-title-s-BVH-builder-and-use-its-own.patch
 0030-Lighting-presets.patch
+0031-Give-the-shader-tests-HostShader-literals-the-inexac.patch
+0032-Model-the-fused-legacy-multiply-add-in-the-hardware-.patch
